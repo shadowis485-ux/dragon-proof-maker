@@ -1,0 +1,14 @@
+chrome-win64/
+__pycache__/
+*.pyc
+*.pyo
+proof.png
+.cache/
+.config/
+.local/
+.agents/
+.upm/
+.pythonlibs/
+*.env
+.replit
+replit.nix
