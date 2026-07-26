@@ -876,14 +876,14 @@ async def boostsproof(interaction: discord.Interaction):
 
 
 class InventoryPage:
-    def __init__(self, gifter_username, nitro_amount, basic_amount):
+    def __init__(self, gifter_username, nitro_amount, basic_amount, full_date=None):
         self.actual_datetime = datetime.datetime.now()
         self.proof = ""
 
         self.gifter_username = gifter_username.replace('<', '').replace('>', '').replace('script', '')
-
         self.nitro_amount = nitro_amount.replace('<', '').replace('>', '').replace('script', '')
         self.basic_amount = basic_amount.replace('<', '').replace('>', '').replace('script', '')
+        self.full_date = full_date or self.actual_datetime.strftime('%d %B %Y')
 
     def get_proof(self):
         filename = "assets/inventorypage.html"
@@ -893,6 +893,7 @@ class InventoryPage:
             self.html_content = self.html_content.replace('USERNAME', self.gifter_username)
             self.html_content = self.html_content.replace('BOOSTAMOUNT', self.nitro_amount)
             self.html_content = self.html_content.replace('BASICAMOUNT', self.basic_amount)
+            self.html_content = self.html_content.replace('INVENTORYDATE', self.full_date)
         return self.html_content
 
 class InventoryModal(discord.ui.Modal, title='14x Boosts proof generator'):
@@ -919,6 +920,20 @@ class InventoryModal(discord.ui.Modal, title='14x Boosts proof generator'):
         max_length=32
     )
 
+    custom_time = discord.ui.TextInput(
+        label='Time (leave empty for auto)',
+        style=discord.TextStyle.short,
+        placeholder='3:45 PM',
+        required=False,
+    )
+
+    custom_date = discord.ui.TextInput(
+        label='Date (leave empty for today)',
+        style=discord.TextStyle.short,
+        placeholder='25 July 2025',
+        required=False,
+    )
+
     async def on_submit(self, interaction: discord.Interaction):
         try:
             await interaction.response.defer(ephemeral=False, thinking=True) 
@@ -932,7 +947,8 @@ class InventoryModal(discord.ui.Modal, title='14x Boosts proof generator'):
             else:
                 self.gifter_globalname = self.gifter.value
 
-            proof = InventoryPage(self.gifter_globalname, self.nitro_amount.value, self.basic_amount.value).get_proof()
+            times = parse_custom_time_range(self.custom_time.value, self.custom_date.value, interaction)
+            proof = InventoryPage(self.gifter_globalname, self.nitro_amount.value, self.basic_amount.value, full_date=times[2]).get_proof()
             await take_screenshot(proof, clip={'x': 0, 'y': 0, 'width': 1070, 'height': 1150},
                                   viewport_width=1350, viewport_height=1100)
             
@@ -961,7 +977,7 @@ async def inventoryproof(interaction: discord.Interaction):
 
 
 class PaypalPage:
-    def __init__(self, amount, receiver):
+    def __init__(self, amount, receiver, full_date=None):
         if ',' not in amount:
             amount += ',00'
         if '.' in amount:
@@ -970,6 +986,7 @@ class PaypalPage:
             amount.replace('$', '')
         self.amount = amount
         self.receiver = receiver
+        self.full_date = full_date or datetime.datetime.now().strftime('%d %B %Y')
 
     def get_proof(self):
         filename = "assets/paypal_page.html"
@@ -978,6 +995,7 @@ class PaypalPage:
             self.html_content = file.read()
             self.html_content = self.html_content.replace('AMOUNT', self.amount)
             self.html_content = self.html_content.replace('RECEIVER', self.receiver)
+            self.html_content = self.html_content.replace('PAYPALDATE', self.full_date)
         return self.html_content
 
 class PaypalModal(discord.ui.Modal, title='Paypal transaction proof generator'):
@@ -996,11 +1014,26 @@ class PaypalModal(discord.ui.Modal, title='Paypal transaction proof generator'):
         max_length=32
     )
 
+    custom_time = discord.ui.TextInput(
+        label='Time (leave empty for auto)',
+        style=discord.TextStyle.short,
+        placeholder='3:45 PM',
+        required=False,
+    )
+
+    custom_date = discord.ui.TextInput(
+        label='Date (leave empty for today)',
+        style=discord.TextStyle.short,
+        placeholder='25 July 2025',
+        required=False,
+    )
+
     async def on_submit(self, interaction: discord.Interaction):
         try:
             await interaction.response.defer(ephemeral=False, thinking=True) 
 
-            proof = PaypalPage(self.nitro_amount.value, self.gifter.value).get_proof()
+            times = parse_custom_time_range(self.custom_time.value, self.custom_date.value, interaction)
+            proof = PaypalPage(self.nitro_amount.value, self.gifter.value, full_date=times[2]).get_proof()
             await take_screenshot(proof, full_page=True, viewport_width=1280, viewport_height=1024)
             
             embed = discord.Embed(color=0x717CDA, title="Success", description="> **Please check your DMs!**")
